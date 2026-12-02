@@ -1,135 +1,346 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MedTriage AI — Medical Emergency Risk Predictor</title>
-  <link rel="stylesheet" href="css.css" />
-  <script src="script.js" defer></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Project title without AI -->
+    <title>MedTriage - Emergency Risk Classifier</title>
+
+    <!-- External CSS and JavaScript -->
+    <link rel="stylesheet" href="css.css">
+    <script src="script.js" defer></script>
 </head>
+
 <body>
-  <div class="container">
-    <header>
-      <h1>Emergency Risk Classifier</h1>
-      <p>Enter patient details, vitals, and symptoms to predict medical emergency status and save logged records.</p>
-    </header>
 
-    <div class="grid">
-      <!-- Input Form -->
-      <section class="card">
-        <h2>Patient Vitals & Symptoms</h2>
-        <form id="triageForm">
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="patientName">Patient Name</label>
-              <input type="text" id="patientName" placeholder="e.g., Aarav Sharma" required />
-            </div>
+    <!-- Main website container -->
+    <main class="container">
 
-            <div class="form-group">
-              <label for="patientPhone">Contact Number</label>
-              <input type="tel" id="patientPhone" placeholder="e.g., 9876543210" pattern="[0-9+\-\s]{7,15}" required />
-            </div>
+        <!-- Website heading -->
+        <header>
+            <h1>Emergency Risk Analyser</h1>
+            <p>
+                Medical Emergency Risk Classification System
+            </p>
+           
+        </header>
 
-            <div class="form-group">
-              <label for="hr">Heart Rate (bpm)</label>
-              <input type="number" id="hr" value="88" min="30" max="240" required />
-            </div>
 
-            <div class="form-group">
-              <label for="bp">Systolic BP (mmHg)</label>
-              <input type="number" id="bp" value="122" min="50" max="260" required />
-            </div>
+        <div class="grid">
 
-            <div class="form-group">
-              <label for="temp">Temperature (°C)</label>
-              <input type="number" id="temp" value="37.0" step="0.1" min="32" max="43" required />
-            </div>
+            <!-- ================= PATIENT FORM ================= -->
+            <section class="card">
 
-            <div class="form-group">
-              <label for="chestPain">Severe Chest Pain</label>
-              <select id="chestPain">
-                <option value="0">No (0)</option>
-                <option value="1">Yes (1)</option>
-              </select>
-            </div>
+                <h2>Patient Details, Vitals & Symptoms</h2>
 
-            <div class="form-group">
-              <label for="breathing">Breathing Difficulty</label>
-              <select id="breathing">
-                <option value="0">No (0)</option>
-                <option value="1">Yes (1)</option>
-              </select>
-            </div>
+                <form id="triageForm">
 
-            <div class="form-group">
-              <label for="dizziness">Dizziness / Fainting</label>
-              <select id="dizziness">
-                <option value="0">No (0)</option>
-                <option value="1">Yes (1)</option>
-              </select>
-            </div>
+                    <div class="form-grid">
 
-            <div class="form-group">
-              <label for="neuroSymptom">Sudden Weakness / Confusion</label>
-              <select id="neuroSymptom">
-                <option value="0">No (0)</option>
-                <option value="1">Yes (1)</option>
-              </select>
-            </div>
-          </div>
+                        <!-- Patient Name -->
+                        <div class="form-group">
+                            <label for="patientName">Patient Name</label>
+                            <input
+                                type="text"
+                                id="patientName"
+                                placeholder="Enter patient name"
+                                maxlength="100"
+                                required
+                            >
+                        </div>
 
-          <div class="btn-row">
-            <button type="submit" class="btn-primary">Predict & Save Record</button>
-            <button type="button" class="btn-secondary" id="sampleEmergencyBtn">Load Sample Critical Case</button>
-          </div>
-        </form>
-      </section>
+                        <!-- Patient Age (NEW) -->
+                        <div class="form-group">
+                            <label for="patientAge">Patient Age (Years)</label>
+                            <input
+                                type="number"
+                                id="patientAge"
+                                placeholder="Enter age"
+                                min="0"
+                                max="120"
+                                step="1"
+                                required
+                            >
+                        </div>
 
-      <!-- Prediction Output -->
-      <section class="card">
-        <h2>Model Output</h2>
-        <div id="resultBox" class="result-box">
-          <div id="statusBadge" class="status-badge">Awaiting Input</div>
-          <div id="probText" class="prob-text">Submit vitals to run the triage model.</div>
+                        <!-- Contact Number -->
+                        <div class="form-group">
+                            <label for="patientPhone">Contact Number</label>
+                            <input
+                                type="tel"
+                                id="patientPhone"
+                                placeholder="Enter contact number"
+                                pattern="[0-9+\-\s]{7,15}"
+                                maxlength="15"
+                                required
+                            >
+                        </div>
+
+                        <!-- Heart Rate -->
+                        <div class="form-group">
+                            <label for="hr">Heart Rate (BPM)</label>
+                            <input
+                                type="number"
+                                id="hr"
+                                value="88"
+                                min="30"
+                                max="240"
+                                required
+                            >
+                        </div>
+
+                        <!-- Blood Pressure -->
+                        <div class="form-group">
+                            <label for="bp">Systolic BP (mmHg)</label>
+                            <input
+                                type="number"
+                                id="bp"
+                                value="122"
+                                min="50"
+                                max="260"
+                                required
+                            >
+                        </div>
+
+                        <!-- Temperature -->
+                        <div class="form-group">
+                            <label for="temp">Temperature (°C)</label>
+                            <input
+                                type="number"
+                                id="temp"
+                                value="37.0"
+                                step="0.1"
+                                min="32"
+                                max="43"
+                                required
+                            >
+                        </div>
+
+                        <!-- Chest Pain -->
+                        <div class="form-group">
+                            <label for="chestPain">Severe Chest Pain</label>
+                            <select id="chestPain">
+                                <option value="0">No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+
+                        <!-- Breathing Difficulty -->
+                        <div class="form-group">
+                            <label for="breathing">Breathing Difficulty</label>
+                            <select id="breathing">
+                                <option value="0">No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+
+                        <!-- Dizziness -->
+                        <div class="form-group">
+                            <label for="dizziness">Dizziness / Fainting</label>
+                            <select id="dizziness">
+                                <option value="0">No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+
+                        <!-- Neurological Symptoms -->
+                        <div class="form-group">
+                            <label for="neuroSymptom">
+                                Sudden Weakness / Confusion
+                            </label>
+                            <select id="neuroSymptom">
+                                <option value="0">No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+
+                    <!-- ================= ADDITIONAL COMMENTS ================= -->
+
+                    <div class="form-group comments-group">
+
+                        <label for="additionalComments">
+                            Additional Comments / Medical Observations
+                        </label>
+
+                        <!-- Large text area for specific patient information -->
+                        <textarea
+                            id="additionalComments"
+                            name="additionalComments"
+                            rows="5"
+                            maxlength="2000"
+                            placeholder="Enter additional information such as:
+- Specific symptoms
+- Existing medical conditions
+- Known allergies
+- Current medications
+- Previous medical history
+- Other observations..."
+                        ></textarea>
+
+                        <small>
+                            Add any other relevant patient information.
+                            Maximum 2000 characters.
+                        </small>
+
+                    </div>
+
+
+                    <!-- Form buttons -->
+                    <div class="btn-row">
+
+                        <button type="submit" class="btn-primary">
+                            Assess Risk & Save Record
+                        </button>
+
+                        <button
+                            type="button"
+                            class="btn-secondary"
+                            id="sampleEmergencyBtn"
+                        >
+                            Load Sample Critical Case
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+
+            <!-- ================= RISK ASSESSMENT OUTPUT ================= -->
+
+            <section class="card">
+
+                <h2>Risk Assessment Result</h2>
+
+                <div
+                    id="resultBox"
+                    class="result-box"
+                    aria-live="polite"
+                >
+
+                    <!-- Risk classification appears here -->
+                    <div id="statusBadge" class="status-badge">
+                        Awaiting Input
+                    </div>
+
+                    <!-- Risk assessment details -->
+                    <div id="probText" class="prob-text">
+                        Submit patient details to assess risk.
+                    </div>
+
+                </div>
+
+                <!-- Medical disclaimer -->
+                <div class="disclaimer">
+
+                    <strong>Important Medical Disclaimer</strong>
+
+                    <p>
+                        This is an educational demonstration.
+                        Risk scores are not clinically validated.
+                    </p>
+
+                    <p>
+                        This system does not replace professional
+                        medical assessment or treatment.
+                    </p>
+
+                    <p>
+                        For medical emergencies in India,
+                        call <strong>112</strong> or <strong>108</strong>.
+                    </p>
+
+                </div>
+
+            </section>
+
         </div>
-        <div class="disclaimer">
-          <strong>Educational Demo Only:</strong> This browser ML model uses synthetic weights for learning and prototyping. For real medical emergencies in India, call <strong>112</strong> or <strong>108</strong> immediately.
-        </div>
-      </section>
-    </div>
 
-    <!-- Saved Records Table -->
-    <section class="card">
-      <div class="table-header">
-        <h2>Saved Triage Dataset (<span id="recordCount">0</span> rows)</h2>
-        <div class="btn-row no-margin-top">
-          <button type="button" class="btn-primary" id="exportCsvBtn">Download CSV</button>
-          <button type="button" class="btn-secondary" id="clearDataBtn">Clear Saved Data</button>
-        </div>
-      </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>Patient Name</th>
-              <th>Contact Number</th>
-              <th>HR</th>
-              <th>Sys BP</th>
-              <th>Temp</th>
-              <th>Chest Pain</th>
-              <th>Breathing</th>
-              <th>Dizziness</th>
-              <th>Weakness / Confusion</th>
-              <th>Prediction</th>
-              <th>Risk Score</th>
-            </tr>
-          </thead>
-          <tbody id="recordsBody"></tbody>
-        </table>
-      </div>
-    </section>
-  </div>
+        <!-- ================= SAVED PATIENT RECORDS ================= -->
+
+        <section class="card">
+
+            <div class="table-header">
+
+                <h2>
+                    Saved Patient Records
+                    (<span id="recordCount">0</span> rows)
+                </h2>
+
+                <div class="btn-row no-margin-top">
+
+                    <button
+                        type="button"
+                        class="btn-primary"
+                        id="exportCsvBtn"
+                    >
+                        Download CSV
+                    </button>
+
+                    <button
+                        type="button"
+                        class="btn-secondary"
+                        id="clearDataBtn"
+                    >
+                        Clear Saved Data
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- Scrollable records table -->
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Patient Name</th>
+                            <th>Age</th>
+                            <th>Contact Number</th>
+                            <th>Heart Rate</th>
+                            <th>Systolic BP</th>
+                            <th>Temperature</th>
+                            <th>Chest Pain</th>
+                            <th>Breathing</th>
+                            <th>Dizziness</th>
+                            <th>Weakness / Confusion</th>
+                            <th>Additional Comments</th>
+                            <th>Risk Classification</th>
+                            <th>Risk Score</th>
+                        </tr>
+                    </thead>
+
+                    <!-- JavaScript inserts patient records here -->
+                    <tbody id="recordsBody"></tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- Website footer -->
+        <footer class="main-footer">
+            <p>
+                Medical Emergency Risk Classification System
+            </p>
+            <p>Educational Demonstration Project</p>
+        </footer>
+
+    </main>
+
 </body>
 </html>
