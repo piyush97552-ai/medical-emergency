@@ -1,37 +1,19 @@
-const STORAGE_KEY = "medtriage_saved_records_v2";
+const STORAGE_KEY = "medtriage_records_v1";
 
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+const form = document.getElementById("triageForm");
+const recordsBody = document.getElementById("recordsBody");
+const recordCount = document.getElementById("recordCount");
+const statusBadge = document.getElementById("statusBadge");
+const probText = document.getElementById("probText");
+const sampleEmergencyBtn = document.getElementById("sampleEmergencyBtn");
+const exportCsvBtn = document.getElementById("exportCsvBtn");
+const clearDataBtn = document.getElementById("clearDataBtn");
 
-function csvEscape(value) {
-  const str = String(value ?? "");
-  return `"${str.replace(/"/g, '""')}"`;
-}
-
-function predictEmergency(vitals) {
-  const { hr, bp, temp, chestPain, breathing, dizziness, neuroSymptom } = vitals;
-
-  let z = -3.2;
-  if (hr > 125) z += (hr - 125) * 0.08;
-  if (hr < 50) z += (50 - hr) * 0.12;
-  if (bp < 90) z += (90 - bp) * 0.14;
-  if (bp > 180) z += (bp - 180) * 0.09;
-  if (temp >= 39.5) z += (temp - 39.0) * 1.4;
-  z += chestPain * 2.1;
-  z += breathing * 2.2;
-  z += dizziness * 1.6;
-  z += neuroSymptom * 2.3;
-
-  const probability = 1 / (1 + Math.exp(-z));
-  const isEmergency = probability >= 0.5 ? 1 : 0;
-  return { isEmergency, probability };
-}
+const dashTotalCount = document.getElementById("dashTotalCount");
+const dashCriticalCount = document.getElementById("dashCriticalCount");
+const dashStandardCount = document.getElementById("dashStandardCount");
+const dashAvgTemp = document.getElementById("dashAvgTemp");
+const dashLatestSummary = document.getElementById("dashLatestSummary");
 
 function loadRecords() {
   try {
@@ -39,7 +21,7 @@ function loadRecords() {
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed : [];
   } catch (err) {
-    console.error("Failed to load records from localStorage:", err);
+    console.error("Failed to read records from localStorage:", err);
     return [];
   }
 }
@@ -47,172 +29,192 @@ function loadRecords() {
 function saveRecords(records) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-    return true;
   } catch (err) {
     console.error("Failed to save records to localStorage:", err);
-    return false;
   }
 }
 
-function renderTable() {
+function calculateRisk(data) {
+  let score = 0;
+
+  if (data.chestPain === "1") score += 35;
+  if (data.breathing === "1") score += 30;
+  if (data.neuroSymptom === "1") score += 30;
+  if (data.dizziness === "1") score += 15;
+
+  const temp = Number(data.temp);
+  if (temp >= 39.5 || temp <= 35.0) score += 20;
+  else if (temp >= 38.0) score += 10;
+
+  const age = Number(data.age);
+  if (age >= 65 || age <= 5) score += 10;
+
+  score = Math.min(100, score);
+
+  let classification = "Low Risk";
+  if (score >= 60) classification = "Critical Risk";
+  else if (score >= 30) classification = "Moderate Risk";
+
+  return { score, classification };
+}
+
+function renderResult(record) {
+  statusBadge.textContent = record.classification;
+  probText.textContent = `${record.patientName} (${record.age}y) — Risk Score: ${record.score}/100`;
+}
+
+function renderDashboard(records) {
+  const total = records.length;
+  dashTotalCount.textContent = String(total);
+  recordCount.textContent = String(total);
+
+  if (total === 0) {
+    dashCriticalCount.textContent = "0";
+    dashStandardCount.textContent = "0";
+    dashAvgTemp.textContent = "-- °C";
+    dashLatestSummary.textContent = "Latest case: None recorded yet.";
+    return;
+  }
+
+  const critical = records.filter(
+    (r) => r.classification === "Critical Risk" || r.classification === "High Risk"
+  ).length;
+  const standard = total - critical;
+
+  const avgTemp = (
+    records.reduce((sum, r) => sum + Number(r.temp || 0), 0) / total
+  ).toFixed(1);
+
+  const latest = records[0];
+
+  dashCriticalCount.textContent = String(critical);
+  dashStandardCount.textContent = String(standard);
+  dashAvgTemp.textContent = `${avgTemp} °C`;
+  dashLatestSummary.textContent = `Latest case: ${latest.patientName} — ${latest.classification} (${latest.score}/100) at ${latest.time}`;
+}
+
+function createCell(text) {
+  const td = document.createElement("td");
+  td.textContent = text ?? "";
+  return td;
+}
+
+function renderTable(records) {
+  recordsBody.innerHTML = "";
+
+  records.forEach((rec) => {
+    const tr = document.createElement("tr");
+    tr.appendChild(createCell(rec.time));
+    tr.appendChild(createCell(rec.patientName));
+    tr.appendChild(createCell(rec.age));
+    tr.appendChild(createCell(rec.gender));
+    tr.appendChild(createCell(rec.bloodGroup));
+    tr.appendChild(createCell(rec.address));
+    tr.appendChild(createCell(rec.phone));
+    tr.appendChild(createCell(`${rec.temp} °C`));
+    tr.appendChild(createCell(rec.chestPain === "1" ? "Yes" : "No"));
+    tr.appendChild(createCell(rec.breathing === "1" ? "Yes" : "No"));
+    tr.appendChild(createCell(rec.dizziness === "1" ? "Yes" : "No"));
+    tr.appendChild(createCell(rec.neuroSymptom === "1" ? "Yes" : "No"));
+    tr.appendChild(createCell(rec.comments));
+    tr.appendChild(createCell(rec.classification));
+    tr.appendChild(createCell(`${rec.score}/100`));
+    recordsBody.appendChild(tr);
+  });
+}
+
+function refreshUI() {
   const records = loadRecords();
-  const tbody = document.getElementById("recordsBody");
-  const countEl = document.getElementById("recordCount");
-  if (countEl) countEl.textContent = records.length;
-
-  if (!tbody) return;
-
-  if (records.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="12" class="empty-msg">No records saved yet. Submit a patient case above.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = records
-    .slice()
-    .reverse()
-    .map(
-      (r) => `
-      <tr>
-        <td>${escapeHtml(r.timestamp)}</td>
-        <td>${escapeHtml(r.patientName || "—")}</td>
-        <td>${escapeHtml(r.patientPhone || "—")}</td>
-        <td>${escapeHtml(r.hr)} bpm</td>
-        <td>${escapeHtml(r.bp)} mmHg</td>
-        <td>${escapeHtml(r.temp)}°C</td>
-        <td>${r.chestPain ? "Yes" : "No"}</td>
-        <td>${r.breathing ? "Yes" : "No"}</td>
-        <td>${r.dizziness ? "Yes" : "No"}</td>
-        <td>${r.neuroSymptom ? "Yes" : "No"}</td>
-        <td><span class="pill ${r.isEmergency ? "pill-emg" : "pill-ok"}">${r.isEmergency ? "EMERGENCY" : "Non-Emergency"}</span></td>
-        <td>${(Number(r.probability) * 100).toFixed(1)}%</td>
-      </tr>
-    `
-    )
-    .join("");
+  renderTable(records);
+  renderDashboard(records);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  const form = document.getElementById("triageForm");
-  const sampleBtn = document.getElementById("sampleEmergencyBtn");
-  const exportBtn = document.getElementById("exportCsvBtn");
-  const clearBtn = document.getElementById("clearDataBtn");
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
 
-  if (!form) {
-    console.error("Form #triageForm not found.");
-    return;
-  }
+  const rawData = {
+    time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    patientName: document.getElementById("patientName").value.trim(),
+    age: document.getElementById("patientAge").value.trim(),
+    gender: document.getElementById("gender").value,
+    bloodGroup: document.getElementById("bloodGroup").value,
+    address: document.getElementById("patientAddress").value.trim(),
+    phone: document.getElementById("patientPhone").value.trim(),
+    temp: document.getElementById("temp").value.trim(),
+    chestPain: document.getElementById("chestPain").value,
+    breathing: document.getElementById("breathing").value,
+    dizziness: document.getElementById("dizziness").value,
+    neuroSymptom: document.getElementById("neuroSymptom").value,
+    comments: document.getElementById("additionalComments").value.trim(),
+  };
 
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
+  const { score, classification } = calculateRisk(rawData);
+  const record = { ...rawData, score, classification };
 
-    const patientName = document.getElementById("patientName").value.trim();
-    const patientPhone = document.getElementById("patientPhone").value.trim();
+  const records = loadRecords();
+  records.unshift(record);
+  saveRecords(records);
 
-    const vitals = {
-      hr: Number(document.getElementById("hr").value),
-      bp: Number(document.getElementById("bp").value),
-      temp: Number(document.getElementById("temp").value),
-      chestPain: Number(document.getElementById("chestPain").value),
-      breathing: Number(document.getElementById("breathing").value),
-      dizziness: Number(document.getElementById("dizziness").value),
-      neuroSymptom: Number(document.getElementById("neuroSymptom").value),
-    };
-
-    const { isEmergency, probability } = predictEmergency(vitals);
-
-    const box = document.getElementById("resultBox");
-    const badge = document.getElementById("statusBadge");
-    const probText = document.getElementById("probText");
-
-    const records = loadRecords();
-    records.push({
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-      patientName,
-      patientPhone,
-      ...vitals,
-      isEmergency,
-      probability: Number(probability.toFixed(4)),
-    });
-
-    const saved = saveRecords(records);
-    renderTable();
-
-    box.className = "result-box " + (isEmergency ? "emergency" : "normal");
-    badge.textContent = isEmergency ? "MEDICAL EMERGENCY" : "NON-EMERGENCY";
-    probText.textContent = saved
-      ? `Estimated Emergency Risk Score for ${patientName}: ${(probability * 100).toFixed(1)}% (Record saved)`
-      : `Estimated Emergency Risk Score for ${patientName}: ${(probability * 100).toFixed(1)}% (Warning: Could not save to browser storage)`;
-  });
-
-  sampleBtn?.addEventListener("click", () => {
-    document.getElementById("patientName").value = "Rohan Kulkarni";
-    document.getElementById("patientPhone").value = "9820112233";
-    document.getElementById("hr").value = 142;
-    document.getElementById("bp").value = 165;
-    document.getElementById("temp").value = 38.2;
-    document.getElementById("chestPain").value = "1";
-    document.getElementById("breathing").value = "1";
-    document.getElementById("dizziness").value = "1";
-    document.getElementById("neuroSymptom").value = "1";
-  });
-
-  exportBtn?.addEventListener("click", () => {
-    const records = loadRecords();
-    if (!records.length) {
-      alert("No saved records to export yet.");
-      return;
-    }
-
-    const headers = [
-      "timestamp",
-      "patient_name",
-      "contact_number",
-      "heart_rate",
-      "systolic_bp",
-      "temperature_c",
-      "severe_chest_pain",
-      "breathing_difficulty",
-      "dizziness_fainting",
-      "sudden_weakness_confusion",
-      "is_emergency",
-      "risk_probability",
-    ];
-
-    const rows = records.map((r) =>
-      [
-        csvEscape(r.timestamp),
-        csvEscape(r.patientName),
-        csvEscape(r.patientPhone),
-        r.hr,
-        r.bp,
-        r.temp,
-        r.chestPain,
-        r.breathing,
-        r.dizziness,
-        r.neuroSymptom,
-        r.isEmergency,
-        r.probability,
-      ].join(",")
-    );
-
-    const csv = [headers.join(","), ...rows].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "medical_triage_records.csv";
-    link.click();
-    URL.revokeObjectURL(url);
-  });
-
-  clearBtn?.addEventListener("click", () => {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch (err) {
-      console.error("Failed to clear localStorage:", err);
-    }
-    renderTable();
-  });
-
-  renderTable();
+  renderResult(record);
+  refreshUI();
+  form.reset();
+  document.getElementById("temp").value = "37.0";
 });
+
+sampleEmergencyBtn.addEventListener("click", () => {
+  document.getElementById("patientName").value = "Rohan Kulkarni";
+  document.getElementById("patientAge").value = "62";
+  document.getElementById("gender").value = "Male";
+  document.getElementById("bloodGroup").value = "O+";
+  document.getElementById("patientAddress").value = "42 MG Road, Pune";
+  document.getElementById("patientPhone").value = "9876543210";
+  document.getElementById("temp").value = "39.2";
+  document.getElementById("chestPain").value = "1";
+  document.getElementById("breathing").value = "1";
+  document.getElementById("dizziness").value = "1";
+  document.getElementById("neuroSymptom").value = "0";
+  document.getElementById("additionalComments").value =
+    "Sudden chest tightness radiating to left arm; history of hypertension.";
+});
+
+clearDataBtn.addEventListener("click", () => {
+  localStorage.removeItem(STORAGE_KEY);
+  statusBadge.textContent = "Awaiting Input";
+  probText.textContent = "Submit patient details to assess risk.";
+  refreshUI();
+});
+
+exportCsvBtn.addEventListener("click", () => {
+  const records = loadRecords();
+  if (!records.length) return;
+
+  const headers = [
+    "Time", "Patient Name", "Age", "Gender", "Blood Group", "Address",
+    "Contact Number", "Temperature", "Chest Pain", "Breathing",
+    "Dizziness", "Weakness / Confusion", "Additional Comments",
+    "Risk Classification", "Risk Score"
+  ];
+
+  const rows = records.map((r) => [
+    r.time, r.patientName, r.age, r.gender, r.bloodGroup, r.address,
+    r.phone, r.temp, r.chestPain === "1" ? "Yes" : "No",
+    r.breathing === "1" ? "Yes" : "No", r.dizziness === "1" ? "Yes" : "No",
+    r.neuroSymptom === "1" ? "Yes" : "No", r.comments, r.classification, r.score
+  ]);
+
+  const csvContent = [headers, ...rows]
+    .map((row) =>
+      row.map((val) => `"${String(val ?? "").replace(/"/g, '""')}"`).join(",")
+    )
+    .join("\n");
+
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "medtriage_records.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+refreshUI();

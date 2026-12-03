@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -25,9 +24,38 @@
             <p>
                 Medical Emergency Risk Classification System
             </p>
-           
         </header>
 
+        <!-- ================= TRIAGE DASHBOARD ================= -->
+        <section class="card" aria-label="Triage Dashboard">
+            <h2>Triage Dashboard</h2>
+
+            <div class="dashboard-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Total Assessed</span>
+                    <strong id="dashTotalCount" class="stat-value">0</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span class="stat-label">High / Critical Risk</span>
+                    <strong id="dashCriticalCount" class="stat-value">0</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span class="stat-label">Moderate / Low Risk</span>
+                    <strong id="dashStandardCount" class="stat-value">0</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span class="stat-label">Avg. Temperature</span>
+                    <strong id="dashAvgTemp" class="stat-value">-- °C</strong>
+                </div>
+            </div>
+
+            <div id="dashLatestSummary" class="dash-latest">
+                Latest case: None recorded yet.
+            </div>
+        </section>
 
         <div class="grid">
 
@@ -52,7 +80,7 @@
                             >
                         </div>
 
-                        <!-- Patient Age (NEW) -->
+                        <!-- Patient Age -->
                         <div class="form-group">
                             <label for="patientAge">Patient Age (Years)</label>
                             <input
@@ -175,7 +203,6 @@
 
                     </div>
 
-
                     <!-- ================= ADDITIONAL COMMENTS ================= -->
 
                     <div class="form-group comments-group">
@@ -184,7 +211,6 @@
                             Additional Comments / Medical Observations
                         </label>
 
-                        <!-- Large text area for specific patient information -->
                         <textarea
                             id="additionalComments"
                             name="additionalComments"
@@ -205,7 +231,6 @@
                         </small>
 
                     </div>
-
 
                     <!-- Form buttons -->
                     <div class="btn-row">
@@ -228,7 +253,6 @@
 
             </section>
 
-
             <!-- ================= RISK ASSESSMENT OUTPUT ================= -->
 
             <section class="card">
@@ -241,12 +265,10 @@
                     aria-live="polite"
                 >
 
-                    <!-- Risk classification appears here -->
                     <div id="statusBadge" class="status-badge">
                         Awaiting Input
                     </div>
 
-                    <!-- Risk assessment details -->
                     <div id="probText" class="prob-text">
                         Submit patient details to assess risk.
                     </div>
@@ -256,7 +278,6 @@
             </section>
 
         </div>
-
 
         <!-- ================= SAVED PATIENT RECORDS ================= -->
 
@@ -291,7 +312,6 @@
 
             </div>
 
-
             <!-- Scrollable records table -->
             <div class="table-wrap">
 
@@ -325,7 +345,6 @@
             </div>
 
         </section>
-
 
         <!-- Website footer -->
         <footer class="main-footer">
